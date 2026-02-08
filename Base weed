@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title TheFirstWeed
+ * @dev A community-centric mascot token on the Base L2.
+ */
+contract BaseWeed is ERC20, Ownable {
+    uint256 public constant SHARE_FEE = 1; // 1% for the community treasury
+    uint256 public constant BURN_FEE = 1;  // 1% burned on every trade
+    address public communityPot;
+
+    constructor(address _treasury) ERC20("Base Weed", "WEED") Ownable(msg.sender) {
+        communityPot = _treasury;
+        // Minting 420 Million WEED tokens (Standard thematic supply)
+        _mint(msg.sender, 420_000_000 * 10**decimals());
+    }
+
+    /**
+     * @dev Overrides transfer to include the "Sharing" and "Burning" logic.
+     */
+    function transfer(address to, uint256 amount) public override returns (bool) {
+        uint256 shared = (amount * SHARE_FEE) / 100;
+        uint256 burned = (amount * BURN_FEE) / 100;
+        uint256 netAmount = amount - shared - burned;
+
+        _burn(_msgSender(), burned);
+        _transfer(_msgSender(), communityPot, shared);
+        _transfer(_msgSender(), to, netAmount);
+        return true;
+    }
+
+    function updatePotAddress(address _newPot) external onlyOwner {
+        communityPot = _newPot;
+    }
+}
